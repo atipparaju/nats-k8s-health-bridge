@@ -76,6 +76,29 @@ class HelmSidecarExampleTests(unittest.TestCase):
         self.assertIn("key: user.nkey", result.stdout)
         self.assertNotIn("NKHB_NATS_CREDENTIALS_FILE", result.stdout)
 
+    def test_nats_url_userinfo_is_rejected_without_disclosure(self):
+        credential_urls = [
+            ("password", "nats://alice:synthetic-password@nats:4222", "synthetic-password"),
+            ("token", "nats://synthetic-token@nats:4222", "synthetic-token"),
+            ("encoded userinfo", "tls://u%40name:p%2Fword@nats:4443", "p%2Fword"),
+            ("bare endpoint", "synthetic-token@nats:4222", "synthetic-token"),
+            ("server list", r"nats://first:4222\,nats://user:synthetic-password@second:4222",
+             "synthetic-password"),
+        ]
+        for name, url, secret in credential_urls:
+            with self.subTest(name=name):
+                result = render(("nats.url", url))
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("nats.url must not contain userinfo", result.stderr)
+                self.assertNotIn(secret, result.stdout)
+                self.assertNotIn(secret, result.stderr)
+
+    def test_noncredential_websocket_url_still_renders(self):
+        url = "wss://nats.example/ws@v1?client=bridge@example"
+        result = render(("nats.url", url))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'url: "{url}"', result.stdout)
+
     def test_invalid_or_conflicting_values_fail_render(self):
         failures = [
             (("nats.tlsClientAuth", "true"),),
