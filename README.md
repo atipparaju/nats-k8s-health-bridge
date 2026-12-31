@@ -111,7 +111,7 @@ Configuration is loaded from a YAML file with **environment variable overrides**
 
 ### Credential-safe NATS connection diagnostics
 
-The bridge logs **sanitized NATS host:port endpoints** rather than raw NATS URLs on initial connection and reconnect. Credentials, URL-encoded userinfo, token-style usernames, URL paths and query parameters are omitted. Connection errors report a safe category such as server unavailable, authorization failure, or timeout. They do not include raw NATS transport error text because it may contain connection credentials. Wrapped errors retain typed `errors.Is` behavior for code handling. Consumer metadata errors surfaced through `/status` are likewise protected.
+The bridge logs **sanitized NATS host:port endpoints** rather than raw NATS URLs on initial connection and reconnect. Credentials, URL-encoded userinfo, token-style usernames, URL paths and query parameters are omitted. Invalid or ambiguous comma-separated endpoint lists are redacted as a whole instead of reinterpreting confidential URL fragments as hosts. Connection errors report a safe category such as server unavailable, authorization failure, or timeout. They do not include raw NATS transport error text because it may contain connection credentials. Wrapped errors retain typed `errors.Is` behavior for code handling. Consumer metadata errors surfaced through `/status` are likewise protected.
 
 Use an authenticated Secret mount and restrict diagnostic endpoints; sanitization is defense in depth, not a reason to put real passwords in URLs or enable verbose logs on untrusted networks.
 

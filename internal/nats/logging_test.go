@@ -48,12 +48,21 @@ func TestSafeNATSEndpoints(t *testing.T) {
 		{"password", "nats://alice:synthetic-password@broker.example:4222", "broker.example:4222"},
 		{"token", "nats://synthetic-token@broker.example:4222", "broker.example:4222"},
 		{"percent encoded", "tls://u%40name:p%2Fword@broker.example:4443", "broker.example:4443"},
-		{"query and path", "nats://alice:secret@broker.example:4222/path?token=secret#fragment", "broker.example:4222"},
-		{"multiple servers", "nats://user:pw@first.example:4222, tls://key@second.example:4223", "first.example:4222,second.example:4223"},
+		{"path query and fragment", "nats://alice:secret@broker.example:4222/path?token=secret#fragment", "[redacted endpoint]"},
+		{"multiple servers", "nats://first.example:4222, tls://second.example:4223", "first.example:4222,second.example:4223"},
+		{"multiple IPv6 servers", "nats://[2001:db8::1]:4222,nats://[2001:db8::2]:4223", "[2001:db8::1]:4222,[2001:db8::2]:4223"},
+		{"websocket", "ws://broker.example:8080", "broker.example:8080"},
+		{"secure websocket", "wss://broker.example:8443", "broker.example:8443"},
 		{"bare host", "localhost:4222", "localhost:4222"},
 		{"ipv6", "nats://user:secret@[::1]:4222", "[::1]:4222"},
 		{"empty", "", "[redacted endpoint]"},
 		{"invalid", "nats://user:secret@bad host:4222", "[redacted endpoint]"},
+		{"unknown scheme", "secret://synthetic-token", "[redacted endpoint]"},
+		{"empty list segment", "nats://first.example:4222,,nats://second.example:4223", "[redacted endpoint]"},
+		{"credentials in server list", "nats://user:pw@first.example:4222,nats://second.example:4223", "[redacted endpoint]"},
+		{"comma in path", "nats://broker.example:4222/private,synthetic-token", "[redacted endpoint]"},
+		{"comma in query", "nats://broker.example:4222?token=private,synthetic-token", "[redacted endpoint]"},
+		{"comma in userinfo", "nats://user,synthetic-token@broker.example:4222", "[redacted endpoint]"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
