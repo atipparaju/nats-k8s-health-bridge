@@ -19,7 +19,9 @@ import (
 
 // safeNATSEndpoints keeps only network hosts. Never put a raw NATS URL in
 // logs: userinfo, tokens, query parameters, and paths may be confidential.
-// NATS supports comma-separated server URLs, each of which is sanitized.
+// NATS supports comma-separated server URLs. The complete list is redacted if
+// any segment is invalid or ambiguous, so confidential URL material cannot be
+// reinterpreted as another endpoint after splitting on a comma.
 func safeNATSEndpoints(raw string) string {
 	const hidden = "[redacted endpoint]"
 	if raw == "" {
@@ -30,20 +32,37 @@ func safeNATSEndpoints(raw string) string {
 	for _, endpoint := range endpoints {
 		endpoint = strings.TrimSpace(endpoint)
 		if endpoint == "" {
-			sanitized = append(sanitized, hidden)
-			continue
+			return hidden
 		}
 		if !strings.Contains(endpoint, "://") {
 			endpoint = "nats://" + endpoint
 		}
 		parsed, err := url.Parse(endpoint)
-		if err != nil || parsed.Host == "" || strings.ContainsAny(parsed.Host, "@/?# ") {
-			sanitized = append(sanitized, hidden)
-			continue
+		if err != nil || parsed.Host == "" || parsed.Hostname() == "" ||
+			!isNATSScheme(parsed.Scheme) || parsed.Opaque != "" ||
+			parsed.Path != "" || parsed.RawPath != "" || parsed.RawQuery != "" || parsed.ForceQuery ||
+			parsed.Fragment != "" || parsed.RawFragment != "" ||
+			strings.ContainsAny(parsed.Host, "@/?# \t\r\n") {
+			return hidden
+		}
+		// A literal comma is valid inside URL userinfo as well as between NATS
+		// servers. Once both are present, splitting cannot safely determine
+		// whether a following credential fragment is endpoint metadata.
+		if len(endpoints) > 1 && parsed.User != nil {
+			return hidden
 		}
 		sanitized = append(sanitized, parsed.Host)
 	}
 	return strings.Join(sanitized, ",")
+}
+
+func isNATSScheme(scheme string) bool {
+	switch strings.ToLower(scheme) {
+	case "nats", "tls", "ws", "wss":
+		return true
+	default:
+		return false
+	}
 }
 
 // redactedNATSError exposes only an error category; NATS and transport errors
