@@ -1,3 +1,10 @@
+{{- $natsURL := .Values.nats.url | toString -}}
+{{- $uriUserinfo := `(?i)(^|,)[[:space:]]*[a-z][a-z0-9+.-]*://[^/?#[:space:]]*@` -}}
+{{- $bareUserinfo := `(^|,)[[:space:]]*[^/?#[:space:]]*@` -}}
+{{- /* Keep authentication material out of ConfigMap data without rejecting @ in paths or queries. */ -}}
+{{- if or (regexMatch $uriUserinfo $natsURL) (regexMatch $bareUserinfo $natsURL) -}}
+{{- fail "nats.url must not contain userinfo; use nats.credentialsSecret or nats.nkeySecret" -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,7 +24,7 @@ data:
       allow_unauthenticated_diagnostics: {{ .Values.server.allowUnauthenticatedDiagnostics }}
       shutdown_timeout: 10s
     nats:
-      url: {{ .Values.nats.url | quote }}
+      url: {{ $natsURL | quote }}
       connect_timeout: 5s
       reconnect_wait: 2s
       max_reconnects: -1

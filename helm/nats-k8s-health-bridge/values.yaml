@@ -20,6 +20,8 @@ server:
   statusTokenSecret: ""
 
 nats:
+  # Endpoint only: URL userinfo is rejected because this value is stored in a ConfigMap.
+  # Use credentialsSecret or nkeySecret for NATS authentication material.
   url: nats://nats:4222
   # Existing Secret with "user.creds"; alternatively use nkeySecret with "user.nkey".
   credentialsSecret: ""

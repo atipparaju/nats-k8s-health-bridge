@@ -41,7 +41,10 @@ printing sensitive values.
 Choose **either** credentials or NKey (not both). Set client cert/key as a
 pair; a CA-only Secret is allowed. Optional Secret mounts and token references
 are omitted when corresponding values are blank. Never store tokens, private keys,
-or `.creds` contents in `values.yaml` or a ConfigMap. Set
+or `.creds` contents in `values.yaml` or a ConfigMap. Because `nats.url` is
+rendered into `config.yaml` in the ConfigMap, it must contain only endpoint data.
+The chart rejects username/password and token userinfo in that value; use
+`nats.credentialsSecret` or `nats.nkeySecret` for authentication. Set
 `server.allowUnauthenticatedDiagnostics=false` (the default). Both diagnostic
 endpoints require tokens if used; Kubernetes `/healthz` and `/readyz` probes
 remain unauthenticated.
